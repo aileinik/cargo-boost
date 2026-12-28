@@ -4,7 +4,6 @@ __pycache__/
 
 # Local Yandex Disk cache
 _cache_yandex.xlsx
-cargo-boost/_cache_yandex.xlsx
 
 # Office temp files
 ~$*
