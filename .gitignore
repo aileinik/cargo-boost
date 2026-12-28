@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Local Yandex Disk cache
+_cache_yandex.xlsx
+cargo-boost/_cache_yandex.xlsx
+
+# Office temp files
+~$*

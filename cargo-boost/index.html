@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <title>cargo-boost — калькулятор сборных грузоперевозок</title>
+  <link rel="stylesheet" href="styles.css?v=20261228f">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="./">
+        <span class="brand__mark">CB</span>
+        <span>
+          <strong>cargo-boost</strong>
+          <small>карго-буст</small>
+        </span>
+      </a>
+      <div class="topbar__actions">
+        <button type="button" class="topbar__link" id="cabinetBtn">Личный кабинет</button>
+        <button type="button" class="topbar__link topbar__link--accent" id="callbackBtn">Заказать обратный звонок</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap tariff-bar">
+    <span id="dataStatus">—</span>
+    <button type="button" class="btn btn--ghost" id="refreshBtn">Обновить тарифы</button>
+  </div>
+
+  <main class="wrap">
+    <p class="crumbs">Главная / Тарифы / Калькулятор перевозок</p>
+    <h1>Калькулятор сборных грузоперевозок</h1>
+    <p class="lead">Ориентировочный расчёт стоимости и срока доставки.</p>
+
+    <div id="alertBox" class="alert hidden" role="status"></div>
+
+    <section class="layout">
+      <div class="calc-panel">
+        <form id="calcForm" novalidate>
+          <div class="route">
+            <label>
+              <span>Город отправления*</span>
+              <select id="cityFrom" required></select>
+            </label>
+            <button type="button" class="swap" id="swapBtn" title="Поменять города местами">⇅</button>
+            <label>
+              <span>Город доставки*</span>
+              <select id="cityTo" required></select>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label>
+              <span>Вес (кг)*</span>
+              <input id="weight" type="number" min="0.1" step="0.1" placeholder="Вес (кг)*" required>
+            </label>
+            <label>
+              <span>Количество мест*</span>
+              <input id="places" type="number" min="1" step="1" value="1" required>
+            </label>
+          </div>
+
+          <label>
+            <span>Объём (м³)*</span>
+            <input id="volume" type="number" min="0.001" step="0.001" placeholder="Объём (м3)*" required>
+            <small class="hint">Поле заполнится само, если указать габариты одного места.</small>
+          </label>
+
+          <div class="dims">
+            <label>
+              <span>Длина (м)</span>
+              <input id="length" type="number" min="0" step="0.01" placeholder="Длина (м)">
+            </label>
+            <span class="dims__x">×</span>
+            <label>
+              <span>Ширина (м)</span>
+              <input id="width" type="number" min="0" step="0.01" placeholder="Ширина (м)">
+            </label>
+            <span class="dims__x">×</span>
+            <label>
+              <span>Высота (м)</span>
+              <input id="height" type="number" min="0" step="0.01" placeholder="Высота (м)">
+            </label>
+          </div>
+
+          <div class="checks">
+            <label class="check">
+              <input id="oversized" type="checkbox">
+              <span>Груз негабаритный*</span>
+            </label>
+            <label class="check" id="tempModeWrap">
+              <input id="tempMode" type="checkbox">
+              <span>Нужен температурный режим</span>
+            </label>
+            <label class="check">
+              <input id="hardPack" type="checkbox">
+              <span>Нужна жёсткая упаковка</span>
+            </label>
+          </div>
+          <p class="footnote" id="oversizeNote">* Негабарит — место тяжелее обычного или слишком длинное, широкое либо высокое для стандартной перевозки.</p>
+
+          <label>
+            <span>Заявленная стоимость груза, ₽</span>
+            <input id="cargoCost" type="number" min="0" step="1" placeholder="Нужна для страхования">
+          </label>
+
+          <p id="formError" class="form-error hidden"></p>
+          <button type="submit" class="btn btn--accent btn--block" id="calcBtn">Рассчитать стоимость</button>
+        </form>
+
+        <section id="resultBlock" class="results hidden">
+          <h2>Варианты перевозки</h2>
+          <div id="modeCards" class="cards"></div>
+
+          <h2>Дополнительные услуги</h2>
+          <div id="servicesBox" class="services"></div>
+
+          <div class="total">
+            <div>
+              <span>Итого стоимость заказа*</span>
+              <strong id="totalPrice">0 ₽</strong>
+            </div>
+            <p id="totalHint" class="hint"></p>
+          </div>
+
+          <details class="explain">
+            <summary>Как получилась сумма</summary>
+            <ul id="explainList"></ul>
+          </details>
+        </section>
+      </div>
+
+      <aside class="request-panel">
+        <h2>Заявка на перевозку</h2>
+        <p>После расчёта заявка подставит маршрут, груз, режим, услуги и итоговую сумму.</p>
+        <button type="button" class="btn btn--accent btn--block" id="openRequestBtn">Оформить заявку</button>
+        <form id="requestForm" class="request-form hidden" novalidate>
+          <label>
+            <span>Имя*</span>
+            <input id="reqName" type="text" required>
+          </label>
+          <label>
+            <span>Телефон*</span>
+            <input id="reqPhone" type="tel" required>
+          </label>
+          <label>
+            <span>Email*</span>
+            <input id="reqEmail" type="email" required>
+          </label>
+          <label>
+            <span>Комментарий</span>
+            <textarea id="reqComment" rows="3"></textarea>
+          </label>
+          <div class="request-preview" id="requestPreview">Сначала рассчитайте стоимость.</div>
+          <p id="requestError" class="form-error hidden"></p>
+          <button type="submit" class="btn btn--dark btn--block">Отправить заявку</button>
+        </form>
+        <div id="requestSuccess" class="success hidden"></div>
+      </aside>
+    </section>
+
+    <section class="notes">
+      <h2>Дополнительные сведения</h2>
+      <ul>
+        <li>Расчёт ориентировочный и не является публичной офертой.</li>
+        <li>Если габариты не указаны, объём нужно ввести вручную.</li>
+        <li id="oversizeDetails">Негабарит считается по весу одного места и сумме трёх измерений.</li>
+        <li>Онлайн-скидка действует только на стоимость перевозки.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <strong>cargo-boost</strong>
+        <p>Сборные грузоперевозки по России. Авто, ЖД и доставка до двери.</p>
+      </div>
+      <div>
+        <h3>Компания</h3>
+        <a href="#">О компании</a>
+        <a href="#">Новости</a>
+        <a href="#">Вакансии</a>
+        <a href="#">Контакты</a>
+      </div>
+      <div>
+        <h3>Услуги</h3>
+        <a href="#">Сборные перевозки</a>
+        <a href="#">Забор груза</a>
+        <a href="#">Доставка до двери</a>
+        <a href="#">Страхование</a>
+      </div>
+      <div>
+        <h3>Клиентам</h3>
+        <a href="#">Тарифы</a>
+        <a href="#">Калькулятор</a>
+        <a href="#">Условия перевозок</a>
+        <a href="#">Документы</a>
+      </div>
+      <div>
+        <h3>Контакты</h3>
+        <a href="tel:+74950000000">+7 (495) 000-00-00</a>
+        <a href="mailto:info@cargo-boost.ru">info@cargo-boost.ru</a>
+        <span>Москва, терминал сборных грузов</span>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">© cargo-boost, 2026. Информация на сайте не является публичной офертой.</div>
+  </footer>
+
+  <div class="modal hidden" id="cabinetModal" role="dialog" aria-modal="true" aria-labelledby="cabinetTitle">
+    <div class="modal__card">
+      <button type="button" class="modal__close" data-close-modal aria-label="Закрыть">×</button>
+      <h2 id="cabinetTitle">Личный кабинет</h2>
+      <p>Войдите, чтобы смотреть заявки и историю перевозок.</p>
+      <form id="cabinetForm" novalidate>
+        <label>
+          <span>Email*</span>
+          <input id="cabinetEmail" type="email" required>
+        </label>
+        <label>
+          <span>Пароль*</span>
+          <input id="cabinetPassword" type="password" required>
+        </label>
+        <p id="cabinetError" class="form-error hidden"></p>
+        <button type="submit" class="btn btn--accent btn--block">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="callbackModal" role="dialog" aria-modal="true" aria-labelledby="callbackTitle">
+    <div class="modal__card">
+      <button type="button" class="modal__close" data-close-modal aria-label="Закрыть">×</button>
+      <h2 id="callbackTitle">Заказать обратный звонок</h2>
+      <p>Оставьте имя и телефон, менеджер свяжется с вами.</p>
+      <form id="callbackForm" novalidate>
+        <label>
+          <span>Имя*</span>
+          <input id="callbackName" type="text" required>
+        </label>
+        <label>
+          <span>Телефон*</span>
+          <input id="callbackPhone" type="tel" required>
+        </label>
+        <p id="callbackError" class="form-error hidden"></p>
+        <div id="callbackSuccess" class="success hidden"></div>
+        <button type="submit" class="btn btn--accent btn--block">Жду звонка</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="xlsx.mini.min.js?v=20261228f"></script>
+  <script src="workbook.js?v=20261228f"></script>
+  <script src="config.js?v=20261228f"></script>
+  <script src="app.js?v=20261228f"></script>
+</body>
+</html>
